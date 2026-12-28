@@ -1,6 +1,6 @@
 /* JaeyunMoney 서비스워커 — 홈 화면 설치와 오프라인 실행용.
    페이지를 크게 고치면 아래 CACHE 버전 숫자를 올려주세요. */
-var CACHE = "jaeyunmoney-v1";
+var CACHE = "jaeyunmoney-v2";
 var ASSETS = [
   "./",
   "./index.html",
