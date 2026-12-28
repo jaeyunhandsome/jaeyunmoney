@@ -8,4 +8,4 @@
 - 중국여행 경비 기록 (위안/원화, 합계 환산)
 - 한 달 용돈·지출 관리 (월 예산, 남은 금액)
 
-단일 파일 `index.html` 중심, `manifest.webmanifest` + `sw.js` + `icon.svg` PWA 구성.
+단일 파일 `index.html` 중심, `manifest.webmanifest` + `sw.js` + `icon.svg`·PNG 아이콘 PWA 구성.

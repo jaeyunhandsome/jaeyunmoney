@@ -1,6 +1,7 @@
 /* JaeyunMoney 서비스워커 — 홈 화면 설치와 오프라인 실행용.
    페이지를 크게 고치면 아래 CACHE 버전 숫자를 올려주세요. */
-var CACHE = "jaeyunmoney-v2";
+var CACHE = "jaeyunmoney-v3";
+var CACHE_PREFIX = "jaeyunmoney-";
 var ASSETS = [
   "./",
   "./index.html",
@@ -29,8 +30,11 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (keys) {
-        return Promise.all(keys.map(function (key) {
-          return key === CACHE ? null : caches.delete(key);
+        /* 같은 출처의 다른 사이트(jaeyunmedia 등) 캐시는 지우지 않고 이 앱 캐시만 정리 */
+        return Promise.all(keys.filter(function (key) {
+          return key.indexOf(CACHE_PREFIX) === 0 && key !== CACHE;
+        }).map(function (key) {
+          return caches.delete(key);
         }));
       })
       .then(function () { return self.clients.claim(); })
