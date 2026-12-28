@@ -15,7 +15,12 @@ var ASSETS = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE)
-      .then(function (cache) { return cache.addAll(ASSETS); })
+      .then(function (cache) {
+        /* PNG 아이콘이 아직 없어도 나머지는 캐시되게 개별 저장 */
+        return Promise.all(ASSETS.map(function (url) {
+          return cache.add(url).catch(function () {});
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
