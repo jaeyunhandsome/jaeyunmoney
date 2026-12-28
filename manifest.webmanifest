@@ -1,0 +1,20 @@
+{
+  "name": "JaeyunMoney — 알바 급여·환율·용돈",
+  "short_name": "JaeyunMoney",
+  "description": "알바 근무 체크와 예상 급여·주휴수당, 위안화 환율 계산, 중국여행 경비, 한 달 용돈·지출 관리. 오프라인 동작.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./index.html?app=jaeyunmoney-v1",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090c10",
+  "theme_color": "#090c10",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

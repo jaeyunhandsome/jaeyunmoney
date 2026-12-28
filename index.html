@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JaeyunMoney — 알바 급여·환율·용돈</title>
+<meta name="description" content="알바 근무 체크와 예상 급여·주휴수당, 위안화 환율 계산, 중국여행 경비, 한 달 용돈·지출 관리를 한곳에서. 인터넷 없이도 열립니다.">
+<meta name="theme-color" content="#090c10">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JaeyunMoney">
+<link rel="canonical" href="https://jaeyunhandsome.github.io/jaeyunmoney/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JaeyunMoney">
+<meta property="og:title" content="JaeyunMoney — 알바 급여·환율·용돈">
+<meta property="og:description" content="알바 예상 급여·주휴수당, 위안화 환율, 중국여행 경비, 용돈 관리. 오프라인 동작.">
+<meta property="og:url" content="https://jaeyunhandsome.github.io/jaeyunmoney/">
+<meta property="og:image" content="https://jaeyunhandsome.github.io/jaeyunmoney/icon-512.png">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="./icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=1">
+<link rel="manifest" href="./manifest.webmanifest?v=1">
+<style>
+  /* JaeyunMoney — 기존 사이트와 같은 짙은 다크 차콜(#090c10) + 보라(#a78bfa) 플랫 테마.
+     그라데이션·글로우 없음. JaeyunWorkout의 사이드바/서랍, JaeyunStudy의 카드 톤을 따름. */
+  :root{
+    color-scheme:dark;
+    --ground:#090c10; --card:#11151d; --panel:#1a202b; --fill:#171c26;
+    --line:#232a36; --text:#eef2f7; --quiet:#9aa4b2; --faint:#7a8593;
+    --purple:#a78bfa; --purple-soft:rgba(167,139,250,.13); --purple-line:rgba(167,139,250,.45);
+    --on-purple:#120e1f; --ok:#34d399; --ok-soft:rgba(52,211,153,.12); --ok-line:rgba(52,211,153,.42);
+    --bad:#f87171; --bad-soft:rgba(248,113,113,.12); --bad-line:rgba(248,113,113,.42);
+    --sans:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{overflow-x:clip;background:var(--ground)}
+  body{margin:0;background:var(--ground);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;
+    font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:break-word;
+    -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+  button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+  button{cursor:pointer}
+  h1,h2,h3,p{margin:0}
+  .ic{flex:0 0 auto;display:inline-block;vertical-align:-.12em}
+  .quiet{color:var(--quiet)}
+  .skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:var(--purple);color:var(--on-purple);
+    padding:10px 14px;border-radius:0 0 10px 0;font-weight:700;text-decoration:none}
+  .skip-link:focus{left:0}
+  :focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+
+  /* ---------- 레이아웃: 모바일 상단바+서랍 / PC 사이드바 (JaeyunWorkout 방식) ---------- */
+  .wrap{max-width:760px;margin:0 auto;padding:0 0 calc(64px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;min-width:0;min-height:100vh}
+  .mtop{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;
+    background:rgba(9,12,16,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 12px 6px;min-width:0}
+  .mtop-title{flex:1 1 auto;min-width:0;font-size:17px;font-weight:800;letter-spacing:-.02em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .drawer-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
+    padding:0;flex:0 0 auto;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer;
+    transition:background .15s,color .15s}
+  .drawer-btn:hover,.drawer-btn:active{background:var(--purple-soft);color:var(--purple)}
+  .drawer-scrim{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .22s}
+  body.drawer-open{overflow:hidden}
+  body.drawer-open .drawer-scrim{opacity:1;pointer-events:auto}
+  .top{position:fixed;top:0;left:0;bottom:0;z-index:60;display:flex;flex-direction:column;
+    width:min(300px,84vw);background:var(--card);border-right:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
+    overflow-y:auto;transform:translateX(-105%);transition:transform .24s ease;min-width:0}
+  body.drawer-open .top{transform:translateX(0);box-shadow:16px 0 40px rgba(0,0,0,.45)}
+  .brand{display:flex;align-items:center;gap:8px;padding:2px 2px 10px;min-width:0}
+  .brand-logo{display:block;flex:0 0 auto;border-radius:8px}
+  .brand-title-wrap{flex:1 1 auto;min-width:0}
+  .brand h1{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .brand-sub{margin:1px 0 0;font-size:11.5px;color:var(--quiet);line-height:1.35}
+  .drawer-close-btn{margin-left:auto;color:var(--quiet)}
+  .sidebar-toggle{display:none;appearance:none;align-items:center;justify-content:center;width:44px;height:44px;
+    padding:0;flex:0 0 auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+    color:var(--quiet);cursor:pointer;transition:background .15s,color .15s}
+  .sidebar-toggle:hover{color:var(--text)}
+  .tabbar{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+  .tab{appearance:none;border:0;border-radius:12px;background:transparent;color:var(--quiet);
+    font-size:15px;font-weight:600;min-height:44px;padding:0 14px;cursor:pointer;text-align:left;
+    display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0;transition:background .15s,color .15s}
+  .tab:not(.on):hover{background:var(--panel);color:var(--text)}
+  .tab.on{color:var(--purple);background:var(--purple-soft);font-weight:700}
+  .tab-settings{margin-top:auto}
+  .settings-gear{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
+    padding:0;flex:0 0 auto;margin-left:auto;border:0;border-radius:50%;background:transparent;color:var(--quiet);
+    cursor:pointer;transition:background .15s,color .15s}
+  .settings-gear svg{display:block}
+  .settings-gear:hover{color:var(--text);background:var(--purple-soft)}
+  .settings-gear:active,.settings-gear.on{color:var(--purple)}
+  .sb-foot{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:10px;font-size:11.5px;color:var(--quiet);line-height:1.5}
+  .sb-foot b{color:var(--text)}
+  #main{min-width:0;width:100%;display:flex;flex-direction:column;gap:12px;padding:12px 12px 0}
+  .sidebar-open-btn{display:none}
+  @media (max-width:899.98px){.sb-foot .settings-gear{display:none}}
+  @media (min-width:760px) and (max-width:899px){#main{padding-left:20px;padding-right:20px}.top{padding-left:20px;padding-right:20px}}
+  @media (min-width:900px){
+    .wrap{max-width:1120px;display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
+    .mtop,.drawer-scrim,.drawer-close-btn,.tab-settings{display:none!important}
+    body.drawer-open{overflow:visible}
+    .top{position:sticky;top:0;height:100vh;transform:none;width:auto;border-right:1px solid var(--line);
+      background:transparent;padding:18px 12px 14px}
+    .brand{padding:2px 44px 12px 4px;position:relative}
+    .brand h1{font-size:16px;white-space:nowrap}
+    .sidebar-close-btn{display:inline-flex;position:absolute;top:0;right:0}
+    .sb-foot{margin-top:auto}
+    .sb-foot .settings-gear{float:right;margin:-4px -4px 0 0}
+    #main{padding:18px 22px 0;max-width:820px}
+    body.sidebar-collapsed .top{display:none}
+    body.sidebar-collapsed .wrap{grid-template-columns:minmax(0,1fr)}
+    body.sidebar-collapsed #main{margin:0 auto;width:100%}
+    body.sidebar-collapsed .sidebar-open-btn{display:inline-flex;align-self:flex-start}
+  }
+  @media (prefers-reduced-motion:reduce){.top,.drawer-scrim,.prog i{transition:none}}
+
+  /* ---------- 공통 조각 ---------- */
+  .view{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;min-width:0;
+    display:flex;flex-direction:column;gap:12px}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0;flex-wrap:wrap}
+  .sec-head h2{font-size:16px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .hint{font-size:12.5px;color:var(--quiet);line-height:1.55}
+  .btn{appearance:none;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);
+    font-size:14.5px;font-weight:600;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;
+    justify-content:center;gap:6px;text-decoration:none;text-align:center;line-height:1.25;
+    transition:transform .12s,background .15s,border-color .15s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--purple);color:var(--on-purple);border-color:var(--purple);font-weight:700}
+  .btn.ghost{background:transparent;color:var(--quiet)}
+  .btn.danger-ghost{background:transparent;color:var(--bad);border-color:var(--bad-line)}
+  .btn.small{min-height:44px;padding:0 12px;font-size:13px;border-radius:12px}
+  .btn.wide{width:100%}
+  .chiprow{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+  .chip{appearance:none;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);
+    font-size:14px;font-weight:500;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+  .chip:active{transform:scale(.97)}
+  .chip.on{background:var(--purple-soft);border-color:var(--purple-line);color:var(--purple);font-weight:700}
+  .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  @media (max-width:480px){.cgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .cfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .cfield.wide{grid-column:1/-1}
+  .cfield>span,.field-label{font-size:12px;color:var(--quiet);font-weight:600}
+  .text{width:100%;min-width:0;min-height:44px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;color:var(--text);font-size:16px;padding:0 12px}
+  .text::placeholder{color:var(--faint);opacity:1}
+  .text:focus{outline:2px solid var(--purple-line);outline-offset:1px}
+  select.text{appearance:none;-webkit-appearance:none}
+  .statgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media (min-width:640px){.statgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .stat{background:var(--fill);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
+  .stat .k{font-size:12px;color:var(--quiet);font-weight:600}
+  .stat .v{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:2px;overflow-wrap:anywhere}
+  .stat .s{font-size:11.5px;color:var(--faint);margin-top:1px}
+  .stat.hl{border-color:var(--purple-line);background:var(--purple-soft)}
+  .stat.hl .v{color:var(--purple)}
+  .prog{height:8px;border-radius:999px;background:var(--panel);overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--purple);border-radius:999px;transition:width .25s ease}
+  .prog.over i{background:var(--bad)}
+  .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;gap:8px;background:var(--fill);border:1px solid var(--line);
+    border-radius:14px;padding:8px 8px 8px 12px;min-width:0}
+  .row-main{flex:1 1 auto;min-width:0}
+  .row-title{font-size:14.5px;font-weight:700;overflow-wrap:anywhere}
+  .row-sub{font-size:12px;color:var(--quiet);overflow-wrap:anywhere}
+  .row-amt{font-size:14.5px;font-weight:800;white-space:nowrap;text-align:right}
+  .row-amt .sub{display:block;font-size:11.5px;color:var(--faint);font-weight:600}
+  .del{appearance:none;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:12px;background:transparent;
+    color:var(--quiet);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .del:hover,.del:active{color:var(--bad);background:var(--bad-soft)}
+  .empty{color:var(--quiet);font-size:13px;text-align:center;padding:18px 8px}
+  .tag{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid var(--line);
+    color:var(--quiet);background:var(--panel);white-space:nowrap}
+  .tag.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-soft);font-weight:700}
+  .tag.no{color:var(--faint)}
+  .monthrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .monthrow .text{width:auto;flex:1 1 150px}
+  .fx-big{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+  @media (max-width:480px){.fx-big{grid-template-columns:minmax(0,1fr)} .fx-swap{justify-self:center}}
+  .fx-swap{width:44px;height:44px;border-radius:50%}
+  .msg{font-size:13px;min-height:1.4em}
+  .msg-err{color:var(--bad)} .msg-ok{color:var(--purple)}
+  .weekrow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--fill);
+    border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+<div class="wrap" id="wrap">
+  <div class="mtop">
+    <button type="button" id="drawerOpenBtn" class="drawer-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="top" title="메뉴"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <img class="brand-logo" src="./icon.svg?v=1" alt="" width="26" height="26">
+    <span class="mtop-title">JaeyunMoney</span>
+    <button type="button" class="settings-gear" data-tab-btn="settings" aria-label="설정 열기" title="설정" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
+  <div class="drawer-scrim" id="drawerScrim" aria-hidden="true"></div>
+  <header class="top" id="top" aria-label="메뉴">
+    <div class="brand">
+      <img class="brand-logo" src="./icon.svg?v=1" alt="" width="30" height="30">
+      <div class="brand-title-wrap">
+        <h1>JaeyunMoney</h1>
+        <p class="brand-sub">알바 급여 · 환율 · 여행 경비 · 용돈</p>
+      </div>
+      <button type="button" class="drawer-btn drawer-close-btn" id="drawerCloseBtn" aria-label="메뉴 닫기" title="닫기"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="sidebar-toggle sidebar-close-btn" id="sidebarCloseBtn" aria-label="사이드바 접기" title="사이드바 접기" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.5 4v16"/></svg></button>
+    </div>
+    <nav class="tabbar" role="tablist" aria-label="JaeyunMoney 탭">
+      <button class="tab on" type="button" role="tab" aria-selected="true" data-tab-btn="work" id="tab-work"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>알바 급여</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab-btn="fx" id="tab-fx"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>위안화 환율</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab-btn="trip" id="tab-trip"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>중국여행 경비</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab-btn="budget" id="tab-budget"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>용돈·지출</button>
+      <button class="tab tab-settings" type="button" role="tab" aria-selected="false" data-tab-btn="settings" id="tab-settings"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>설정</button>
+    </nav>
+    <div class="sb-foot">
+      <button type="button" class="settings-gear" data-tab-btn="settings" aria-label="설정 열기" title="설정" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <b>오프라인 저장</b><br>기록은 이 기기 브라우저에만 저장돼요. 인터넷 없이도 열립니다.
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <button type="button" class="drawer-btn sidebar-open-btn" id="sidebarOpenBtn" aria-label="사이드바 열기" title="사이드바 열기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+
+    <!-- ===== 알바 급여 ===== -->
+    <section class="view" id="view-work" role="tabpanel" aria-labelledby="tab-work">
+      <div class="sec-head"><h2>알바 급여</h2><span class="tag" id="wageTag">2027 최저시급 10,700원</span></div>
+      <div class="card">
+        <div class="monthrow">
+          <label class="cfield" style="flex:1 1 150px"><span>조회 월</span><input class="text" type="month" id="workMonth"></label>
+          <label class="cfield" style="flex:1 1 150px"><span>시급 (원) · 직접 수정 가능</span><input class="text" type="number" id="wageInput" inputmode="numeric" min="0" step="10"></label>
+        </div>
+        <div class="statgrid" id="workStats" aria-live="polite"></div>
+        <p class="hint">주휴수당: 월요일~일요일 한 주에 15시간 이상 근무하면 (주 근무시간÷40)×8×시급으로 계산해요. 주 40시간을 넘으면 8시간분까지만 쳐요. 월 경계에 걸친 주는 이 달 기록만으로 계산하는 예상치예요. 세금·4대보험 공제 전 금액입니다.</p>
+        <div id="weekList" class="list" aria-label="주별 근무와 주휴수당"></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">근무 기록 추가</h3>
+        <div class="cgrid">
+          <label class="cfield"><span>날짜</span><input class="text" type="date" id="shiftDate"></label>
+          <label class="cfield"><span>근무시간 직접 입력 (시간, 선택)</span><input class="text" type="number" id="shiftHours" inputmode="decimal" min="0" step="0.5" placeholder="예: 5.5"></label>
+          <label class="cfield"><span>시작 시간</span><input class="text" type="time" id="shiftStart"></label>
+          <label class="cfield"><span>종료 시간</span><input class="text" type="time" id="shiftEnd"></label>
+          <label class="cfield"><span>휴게시간 (분, 선택)</span><input class="text" type="number" id="shiftBreak" inputmode="numeric" min="0" step="10" placeholder="0"></label>
+          <label class="cfield"><span>메모 (선택)</span><input class="text" type="text" id="shiftNote" placeholder="예: 마감, 대타"></label>
+        </div>
+        <p class="hint">근무시간을 직접 넣으면 그 값을 쓰고, 비우면 시작~종료 시간에서 휴게시간을 빼서 계산해요. 자정을 넘기면 다음 날로 쳐요.</p>
+        <p class="msg" id="shiftMsg" role="status"></p>
+        <button type="button" class="btn primary wide" id="addShiftBtn">근무 기록 추가</button>
+      </div>
+      <div class="sec-head"><h2 style="font-size:15px">이 달 근무 기록</h2><span class="tag" id="shiftCount"></span></div>
+      <ul class="list" id="shiftList"></ul>
+    </section>
+
+    <!-- ===== 환율 ===== -->
+    <section class="view" id="view-fx" role="tabpanel" aria-labelledby="tab-fx" hidden>
+      <div class="sec-head"><h2>위안화 환율 계산기</h2><span class="tag">오프라인 동작</span></div>
+      <div class="card">
+        <label class="cfield"><span>환율 · 1위안(CNY) = ?원 (직접 입력, 저장됨)</span>
+          <input class="text" type="number" id="rateInput" inputmode="decimal" min="0" step="0.1"></label>
+        <div class="fx-big">
+          <label class="cfield"><span>위안화 (¥ CNY)</span><input class="text" type="number" id="cnyInput" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <button type="button" class="btn ghost fx-swap" id="fxSwapBtn" aria-label="위안화와 원화 입력값 맞바꾸기" title="맞바꾸기"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg></button>
+          <label class="cfield"><span>원화 (₩ KRW)</span><input class="text" type="number" id="krwInput" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        </div>
+        <p class="hint" id="fxResult" aria-live="polite"></p>
+        <div class="chiprow" id="fxChips" aria-label="자주 쓰는 위안화 금액"></div>
+        <p class="hint">환율은 자동으로 가져오지 않아요. 은행·환전 앱에서 본 값을 넣어두면 다음에도 그대로 써요.</p>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">빠른 환산표</h3>
+        <div id="fxTable" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ===== 중국여행 경비 ===== -->
+    <section class="view" id="view-trip" role="tabpanel" aria-labelledby="tab-trip" hidden>
+      <div class="sec-head"><h2>중국여행 경비</h2><span class="tag" id="tripRateTag"></span></div>
+      <div class="card">
+        <div class="statgrid" id="tripStats" aria-live="polite"></div>
+        <p class="hint">위안화 지출은 환율 탭에 저장한 환율로 원화 환산해 합쳐요. 환율을 바꾸면 합계도 같이 바뀌어요.</p>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">경비 추가</h3>
+        <div class="cgrid">
+          <label class="cfield"><span>날짜</span><input class="text" type="date" id="tripDate"></label>
+          <label class="cfield"><span>분류</span>
+            <select class="text" id="tripCat">
+              <option>식비</option><option>교통</option><option>숙소</option><option>쇼핑</option><option>관광·입장</option><option>기타</option>
+            </select></label>
+          <label class="cfield wide"><span>항목</span><input class="text" type="text" id="tripItem" placeholder="예: 훠궈, 지하철, 기념품"></label>
+          <label class="cfield"><span>통화</span>
+            <select class="text" id="tripCur"><option value="CNY">위안화 ¥</option><option value="KRW">원화 ₩</option></select></label>
+          <label class="cfield"><span>금액</span><input class="text" type="number" id="tripAmt" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        </div>
+        <p class="msg" id="tripMsg" role="status"></p>
+        <button type="button" class="btn primary wide" id="addTripBtn">경비 추가</button>
+      </div>
+      <div class="sec-head"><h2 style="font-size:15px">경비 기록</h2><span class="tag" id="tripCount"></span></div>
+      <ul class="list" id="tripList"></ul>
+    </section>
+
+    <!-- ===== 용돈·지출 ===== -->
+    <section class="view" id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
+      <div class="sec-head"><h2>한 달 용돈·지출</h2></div>
+      <div class="card">
+        <div class="monthrow">
+          <label class="cfield" style="flex:1 1 150px"><span>조회 월</span><input class="text" type="month" id="budgetMonth"></label>
+          <label class="cfield" style="flex:1 1 150px"><span>이 달 예산 (원)</span><input class="text" type="number" id="budgetInput" inputmode="numeric" min="0" step="1000" placeholder="예: 300000"></label>
+        </div>
+        <div class="statgrid" id="budgetStats" aria-live="polite"></div>
+        <div class="prog" id="budgetProg" role="progressbar" aria-label="예산 사용률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <p class="hint" id="budgetHint"></p>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">지출 추가</h3>
+        <div class="cgrid">
+          <label class="cfield"><span>날짜</span><input class="text" type="date" id="expDate"></label>
+          <label class="cfield"><span>분류</span>
+            <select class="text" id="expCat">
+              <option>식비</option><option>교통</option><option>쇼핑</option><option>여가</option><option>공부</option><option>기타</option>
+            </select></label>
+          <label class="cfield"><span>항목</span><input class="text" type="text" id="expItem" placeholder="예: 점심, 버스카드 충전"></label>
+          <label class="cfield"><span>금액 (원)</span><input class="text" type="number" id="expAmt" inputmode="numeric" min="0" step="any" placeholder="0"></label>
+        </div>
+        <p class="msg" id="expMsg" role="status"></p>
+        <button type="button" class="btn primary wide" id="addExpBtn">지출 추가</button>
+      </div>
+      <div class="sec-head"><h2 style="font-size:15px">이 달 지출 기록</h2><span class="tag" id="expCount"></span></div>
+      <ul class="list" id="expList"></ul>
+    </section>
+
+    <!-- ===== 설정 ===== -->
+    <section class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <div class="sec-head"><h2>설정</h2></div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">기본값</h3>
+        <div class="cgrid">
+          <label class="cfield"><span>시급 (원)</span><input class="text" type="number" id="setWage" inputmode="numeric" min="0" step="10"></label>
+          <label class="cfield"><span>환율 · 1위안 = ?원</span><input class="text" type="number" id="setRate" inputmode="decimal" min="0" step="0.1"></label>
+        </div>
+        <p class="hint">시급 기본값은 2027년 최저시급 10,700원이에요. 알바 탭·환율 탭에서 바꿔도 여기로 같이 반영돼요.</p>
+        <button type="button" class="btn small" id="resetWageBtn" style="align-self:flex-start">시급을 2027 최저시급(10,700원)으로 되돌리기</button>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">데이터 백업</h3>
+        <p class="hint">기록은 이 기기 브라우저(localStorage)에만 있어요. 기기를 바꾸기 전에 JSON으로 내려받아 두세요.</p>
+        <div class="chiprow">
+          <button type="button" class="btn small" id="exportBtn">JSON 내보내기</button>
+          <label class="btn small" for="importFile" style="cursor:pointer">JSON 가져오기</label>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+        <p class="msg" id="dataMsg" role="status"></p>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:800">위험 구역</h3>
+        <p class="hint">근무·경비·지출 기록과 설정을 전부 지워요. 되돌릴 수 없어요.</p>
+        <button type="button" class="btn danger-ghost" id="wipeBtn" style="align-self:flex-start">모든 기록 삭제</button>
+      </div>
+      <p class="hint" style="padding:0 2px">JaeyunMoney · 오프라인 PWA · 기록은 기기에만 저장됩니다.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "jaeyunmoney_v1";
+  var DEFAULT_WAGE = 10700; /* 2027년 최저시급 */
+  var state = load();
+
+  function load(){
+    var base = { wage: DEFAULT_WAGE, rate: 200, shifts: [], trip: [], budgets: {}, expenses: [] };
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return base;
+      var d = JSON.parse(raw);
+      if(typeof d.wage === "number" && d.wage > 0) base.wage = d.wage;
+      if(typeof d.rate === "number" && d.rate > 0) base.rate = d.rate;
+      if(Array.isArray(d.shifts)) base.shifts = d.shifts;
+      if(Array.isArray(d.trip)) base.trip = d.trip;
+      if(d.budgets && typeof d.budgets === "object") base.budgets = d.budgets;
+      if(Array.isArray(d.expenses)) base.expenses = d.expenses;
+    }catch(e){}
+    return base;
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function won(n){ return Math.round(n).toLocaleString("ko-KR") + "원"; }
+  function num(n){ return Number(n).toLocaleString("ko-KR", {maximumFractionDigits:2}); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function monthStr(){ return todayStr().slice(0,7); }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  var DOW = ["일","월","화","수","목","금","토"];
+  function fmtDate(s){
+    var p = s.split("-"); if(p.length !== 3) return s;
+    var d = new Date(+p[0], +p[1]-1, +p[2]);
+    return (+p[1]) + "월 " + (+p[2]) + "일 (" + DOW[d.getDay()] + ")";
+  }
+  function mondayOf(s){
+    var p = s.split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
+    var diff = (d.getDay() + 6) % 7; /* 월요일=0 */
+    d.setDate(d.getDate() - diff);
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function addDays(s, n){
+    var p = s.split("-"), d = new Date(+p[0], +p[1]-1, +p[2] + n);
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function delBtn(kind, id, label){
+    return '<button type="button" class="del" data-del="' + kind + '" data-id="' + esc(id) +
+      '" aria-label="' + esc(label) + ' 삭제" title="삭제"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>';
+  }
+  function stat(k, v, s, hl){
+    return '<div class="stat' + (hl ? " hl" : "") + '"><div class="k">' + esc(k) + '</div><div class="v">' +
+      esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : "") + '</div>';
+  }
+
+  /* ---------- 탭 · 서랍 · 사이드바 ---------- */
+  var currentTab = "work";
+  function setTab(name){
+    currentTab = name;
+    ["work","fx","trip","budget","settings"].forEach(function(t){
+      $("view-" + t).hidden = t !== name;
+    });
+    document.querySelectorAll("[data-tab-btn]").forEach(function(b){
+      var on = b.getAttribute("data-tab-btn") === name;
+      if(b.classList.contains("tab")){ b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); }
+      if(b.classList.contains("settings-gear")){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
+    });
+    closeDrawer();
+  }
+  function openDrawer(){ document.body.classList.add("drawer-open"); $("drawerOpenBtn").setAttribute("aria-expanded","true"); }
+  function closeDrawer(){ document.body.classList.remove("drawer-open"); $("drawerOpenBtn").setAttribute("aria-expanded","false"); }
+  document.querySelectorAll("[data-tab-btn]").forEach(function(b){
+    b.addEventListener("click", function(){ setTab(b.getAttribute("data-tab-btn")); });
+  });
+  $("drawerOpenBtn").addEventListener("click", openDrawer);
+  $("drawerCloseBtn").addEventListener("click", closeDrawer);
+  $("drawerScrim").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeDrawer(); });
+  try{ if(localStorage.getItem("jaeyunmoney_sidebar_collapsed") === "1") document.body.classList.add("sidebar-collapsed"); }catch(e){}
+  function setCollapsed(v){
+    document.body.classList.toggle("sidebar-collapsed", v);
+    $("sidebarCloseBtn").setAttribute("aria-expanded", v ? "false" : "true");
+    $("sidebarOpenBtn").setAttribute("aria-expanded", v ? "false" : "true");
+    try{ localStorage.setItem("jaeyunmoney_sidebar_collapsed", v ? "1" : "0"); }catch(e){}
+  }
+  $("sidebarCloseBtn").addEventListener("click", function(){ setCollapsed(true); });
+  $("sidebarOpenBtn").addEventListener("click", function(){ setCollapsed(false); });
+
+  /* ---------- 알바 급여 ---------- */
+  function monthShifts(){
+    var m = $("workMonth").value || monthStr();
+    return state.shifts.filter(function(s){ return s.date.slice(0,7) === m; })
+      .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+  function renderWork(){
+    var wage = state.wage, list = monthShifts();
+    var hours = list.reduce(function(a,s){ return a + (+s.hours || 0); }, 0);
+    var base = hours * wage;
+    var weeks = {};
+    list.forEach(function(s){
+      var mon = mondayOf(s.date);
+      weeks[mon] = (weeks[mon] || 0) + (+s.hours || 0);
+    });
+    var allowance = 0, weekRows = "";
+    Object.keys(weeks).sort().forEach(function(mon){
+      var wh = weeks[mon], pay = 0, ok = wh >= 15;
+      if(ok){ pay = Math.min(wh, 40) / 40 * 8 * wage; allowance += pay; }
+      weekRows += '<div class="weekrow"><span>' + esc(fmtDate(mon)) + " ~ " + esc(fmtDate(addDays(mon,6))) +
+        ' · <b>' + num(Math.round(wh*100)/100) + '시간</b></span>' +
+        (ok ? '<span class="tag ok">주휴 ' + esc(won(pay)) + '</span>'
+            : '<span class="tag no">15시간 미만 · 주휴 없음</span>') + '</div>';
+    });
+    $("workStats").innerHTML =
+      stat("이 달 근무", num(Math.round(hours*100)/100) + "시간", list.length + "일 근무") +
+      stat("기본급", won(base), "시급 " + num(wage) + "원") +
+      stat("주휴수당", won(allowance), "주 15시간 이상인 주만") +
+      stat("월 예상 급여", won(base + allowance), "공제 전 예상치", true);
+    $("weekList").innerHTML = weekRows;
+    $("shiftCount").textContent = list.length + "건";
+    $("shiftList").innerHTML = list.length ? list.slice().reverse().map(function(s){
+      var sub = [];
+      if(s.start && s.end) sub.push(s.start + " ~ " + s.end);
+      if(s.breakMin) sub.push("휴게 " + s.breakMin + "분");
+      if(s.note) sub.push(s.note);
+      return '<li class="row"><div class="row-main"><div class="row-title">' + esc(fmtDate(s.date)) +
+        '</div><div class="row-sub">' + esc(sub.join(" · ") || "근무시간 직접 입력") + '</div></div>' +
+        '<div class="row-amt">' + num(s.hours) + '시간<span class="sub">' + esc(won(s.hours * wage)) + '</span></div>' +
+        delBtn("shift", s.id, fmtDate(s.date) + " 근무 기록") + '</li>';
+    }).join("") : '<li class="empty">아직 이 달 근무 기록이 없어요. 위에서 추가해 보세요.</li>';
+  }
+  function addShift(){
+    var msg = $("shiftMsg"); msg.className = "msg"; msg.textContent = "";
+    var date = $("shiftDate").value, start = $("shiftStart").value, end = $("shiftEnd").value;
+    var breakMin = Math.max(0, parseFloat($("shiftBreak").value) || 0);
+    var hours = parseFloat($("shiftHours").value);
+    if(!date){ msg.className = "msg msg-err"; msg.textContent = "날짜를 골라주세요."; return; }
+    if(!(hours > 0)){
+      if(!start || !end){ msg.className = "msg msg-err"; msg.textContent = "근무시간을 직접 넣거나 시작·종료 시간을 넣어주세요."; return; }
+      var sp = start.split(":"), ep = end.split(":");
+      var mins = (+ep[0]*60 + +ep[1]) - (+sp[0]*60 + +sp[1]);
+      if(mins <= 0) mins += 24 * 60;
+      mins -= breakMin;
+      if(mins <= 0){ msg.className = "msg msg-err"; msg.textContent = "휴게시간이 근무시간보다 길어요."; return; }
+      hours = Math.round(mins / 60 * 100) / 100;
+    }
+    state.shifts.push({ id: uid(), date: date, start: start, end: end, breakMin: breakMin,
+      hours: hours, note: $("shiftNote").value.trim() });
+    save();
+    $("workMonth").value = date.slice(0,7);
+    $("shiftHours").value = ""; $("shiftNote").value = "";
+    msg.className = "msg msg-ok"; msg.textContent = fmtDate(date) + " " + num(hours) + "시간 기록했어요.";
+    renderWork();
+  }
+
+  /* ---------- 환율 ---------- */
+  function renderFx(keep){
+    var rate = state.rate;
+    if(keep !== "cny" && keep !== "krw"){ /* 환율만 바뀐 경우 위안 기준으로 다시 계산 */ }
+    var cny = parseFloat($("cnyInput").value), krw = parseFloat($("krwInput").value);
+    if(keep === "krw" && krw >= 0 && rate > 0) $("cnyInput").value = Math.round(krw / rate * 100) / 100;
+    else if(cny >= 0) $("krwInput").value = Math.round(cny * rate);
+    cny = parseFloat($("cnyInput").value); krw = parseFloat($("krwInput").value);
+    $("fxResult").textContent = (cny > 0)
+      ? "¥" + num(cny) + " ≈ " + won(cny * rate) + "  ·  1위안 = " + num(rate) + "원 기준"
+      : "금액을 넣으면 바로 환산돼요. 1위안 = " + num(rate) + "원 기준";
+    $("tripRateTag").textContent = "1위안 = " + num(rate) + "원";
+    $("fxTable").innerHTML = [1,5,10,20,50,100,200,500,1000].map(function(v){
+      return '<div class="weekrow"><span>¥' + num(v) + '</span><b>' + esc(won(v * rate)) + '</b></div>';
+    }).join("");
+  }
+
+  /* ---------- 중국여행 경비 ---------- */
+  function tripKrw(t){ return t.cur === "CNY" ? t.amt * state.rate : t.amt; }
+  function renderTrip(){
+    var list = state.trip.slice().sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var cny = 0, krwOnly = 0, total = 0;
+    list.forEach(function(t){
+      if(t.cur === "CNY") cny += t.amt; else krwOnly += t.amt;
+      total += tripKrw(t);
+    });
+    $("tripStats").innerHTML =
+      stat("위안화 지출", "¥" + num(cny), "≈ " + won(cny * state.rate)) +
+      stat("원화 지출", won(krwOnly)) +
+      stat("총 경비 (원화 환산)", won(total), list.length + "건", true) +
+      stat("기록 건수", list.length + "건");
+    $("tripCount").textContent = list.length + "건";
+    $("tripList").innerHTML = list.length ? list.slice().reverse().map(function(t){
+      var amt = t.cur === "CNY" ? "¥" + num(t.amt) : won(t.amt);
+      var sub = t.cur === "CNY" ? "≈ " + won(tripKrw(t)) : "";
+      return '<li class="row"><div class="row-main"><div class="row-title">' + esc(t.item) +
+        '</div><div class="row-sub">' + esc(fmtDate(t.date)) + " · " + esc(t.cat) + '</div></div>' +
+        '<div class="row-amt">' + esc(amt) + (sub ? '<span class="sub">' + esc(sub) + '</span>' : "") + '</div>' +
+        delBtn("trip", t.id, t.item) + '</li>';
+    }).join("") : '<li class="empty">아직 경비 기록이 없어요.</li>';
+  }
+  function addTrip(){
+    var msg = $("tripMsg"); msg.className = "msg"; msg.textContent = "";
+    var date = $("tripDate").value, item = $("tripItem").value.trim();
+    var amt = parseFloat($("tripAmt").value);
+    if(!date || !item || !(amt > 0)){
+      msg.className = "msg msg-err"; msg.textContent = "날짜·항목·금액을 넣어주세요."; return;
+    }
+    state.trip.push({ id: uid(), date: date, item: item, cat: $("tripCat").value,
+      cur: $("tripCur").value, amt: amt });
+    save(); $("tripItem").value = ""; $("tripAmt").value = "";
+    msg.className = "msg msg-ok"; msg.textContent = "기록했어요.";
+    renderTrip();
+  }
+
+  /* ---------- 용돈·지출 ---------- */
+  function renderBudget(){
+    var m = $("budgetMonth").value || monthStr();
+    var budget = +state.budgets[m] || 0;
+    if(document.activeElement !== $("budgetInput")) $("budgetInput").value = budget || "";
+    var list = state.expenses.filter(function(e){ return e.date.slice(0,7) === m; })
+      .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var spent = list.reduce(function(a,e){ return a + (+e.amt || 0); }, 0);
+    var left = budget - spent;
+    var pct = budget > 0 ? Math.min(100, Math.round(spent / budget * 100)) : 0;
+    $("budgetStats").innerHTML =
+      stat("이 달 예산", budget ? won(budget) : "미설정") +
+      stat("쓴 돈", won(spent), list.length + "건") +
+      stat("남은 돈", budget ? won(left) : "-", budget && left < 0 ? "예산 초과" : "", true) +
+      stat("사용률", budget ? pct + "%" : "-");
+    var prog = $("budgetProg");
+    prog.classList.toggle("over", budget > 0 && spent > budget);
+    prog.setAttribute("aria-valuenow", pct);
+    prog.firstElementChild.style.width = pct + "%";
+    var now = new Date(), isThisMonth = m === monthStr();
+    var daysLeft = isThisMonth
+      ? new Date(now.getFullYear(), now.getMonth()+1, 0).getDate() - now.getDate() + 1 : 0;
+    $("budgetHint").textContent = !budget ? "예산을 넣으면 남은 돈과 사용률이 보여요."
+      : left < 0 ? "예산을 " + won(-left) + " 넘겼어요."
+      : isThisMonth && daysLeft > 0 ? "남은 " + daysLeft + "일, 하루 평균 " + won(left / daysLeft) + "까지 쓸 수 있어요."
+      : "";
+    $("expCount").textContent = list.length + "건";
+    $("expList").innerHTML = list.length ? list.slice().reverse().map(function(e){
+      return '<li class="row"><div class="row-main"><div class="row-title">' + esc(e.item) +
+        '</div><div class="row-sub">' + esc(fmtDate(e.date)) + " · " + esc(e.cat) + '</div></div>' +
+        '<div class="row-amt">' + esc(won(e.amt)) + '</div>' +
+        delBtn("exp", e.id, e.item) + '</li>';
+    }).join("") : '<li class="empty">아직 이 달 지출 기록이 없어요.</li>';
+  }
+  function addExp(){
+    var msg = $("expMsg"); msg.className = "msg"; msg.textContent = "";
+    var date = $("expDate").value, item = $("expItem").value.trim();
+    var amt = parseFloat($("expAmt").value);
+    if(!date || !item || !(amt > 0)){
+      msg.className = "msg msg-err"; msg.textContent = "날짜·항목·금액을 넣어주세요."; return;
+    }
+    state.expenses.push({ id: uid(), date: date, item: item, cat: $("expCat").value, amt: amt });
+    save(); $("budgetMonth").value = date.slice(0,7);
+    $("expItem").value = ""; $("expAmt").value = "";
+    msg.className = "msg msg-ok"; msg.textContent = "기록했어요.";
+    renderBudget();
+  }
+
+  /* ---------- 삭제 (공통) ---------- */
+  document.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-del]") : null;
+    if(!b) return;
+    var kind = b.getAttribute("data-del"), id = b.getAttribute("data-id");
+    if(kind === "shift") state.shifts = state.shifts.filter(function(x){ return x.id !== id; });
+    if(kind === "trip") state.trip = state.trip.filter(function(x){ return x.id !== id; });
+    if(kind === "exp") state.expenses = state.expenses.filter(function(x){ return x.id !== id; });
+    save(); renderAll();
+  });
+
+  /* ---------- 설정 동기화 ---------- */
+  function syncSettings(){
+    $("wageInput").value = state.wage;
+    $("setWage").value = state.wage;
+    $("rateInput").value = state.rate;
+    $("setRate").value = state.rate;
+    $("wageTag").textContent = state.wage === DEFAULT_WAGE
+      ? "2027 최저시급 10,700원" : "시급 " + num(state.wage) + "원";
+  }
+  function setWage(v){ if(v > 0){ state.wage = v; save(); syncSettings(); renderWork(); } }
+  function setRate(v){ if(v > 0){ state.rate = v; save(); syncSettings(); renderFx(); renderTrip(); } }
+  $("wageInput").addEventListener("change", function(){ setWage(parseFloat(this.value)); });
+  $("setWage").addEventListener("change", function(){ setWage(parseFloat(this.value)); });
+  $("rateInput").addEventListener("change", function(){ setRate(parseFloat(this.value)); });
+  $("setRate").addEventListener("change", function(){ setRate(parseFloat(this.value)); });
+  $("resetWageBtn").addEventListener("click", function(){ setWage(DEFAULT_WAGE); });
+
+  $("exportBtn").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "jaeyunmoney-backup-" + todayStr() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  });
+  $("importFile").addEventListener("change", function(){
+    var f = this.files && this.files[0], msg = $("dataMsg");
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{
+        var d = JSON.parse(r.result);
+        if(!d || typeof d !== "object") throw new Error("bad");
+        state = {
+          wage: d.wage > 0 ? d.wage : DEFAULT_WAGE,
+          rate: d.rate > 0 ? d.rate : 200,
+          shifts: Array.isArray(d.shifts) ? d.shifts : [],
+          trip: Array.isArray(d.trip) ? d.trip : [],
+          budgets: d.budgets && typeof d.budgets === "object" ? d.budgets : {},
+          expenses: Array.isArray(d.expenses) ? d.expenses : []
+        };
+        save(); syncSettings(); renderAll();
+        msg.className = "msg msg-ok"; msg.textContent = "가져왔어요.";
+      }catch(e){ msg.className = "msg msg-err"; msg.textContent = "읽을 수 없는 파일이에요."; }
+    };
+    r.readAsText(f);
+    this.value = "";
+  });
+  $("wipeBtn").addEventListener("click", function(){
+    if(!confirm("근무·경비·지출 기록과 설정을 전부 지울까요? 되돌릴 수 없어요.")) return;
+    state = { wage: DEFAULT_WAGE, rate: 200, shifts: [], trip: [], budgets: {}, expenses: [] };
+    save(); syncSettings(); renderAll();
+    $("dataMsg").className = "msg msg-ok"; $("dataMsg").textContent = "전부 지웠어요.";
+  });
+
+  /* ---------- 이벤트 연결 ---------- */
+  $("addShiftBtn").addEventListener("click", addShift);
+  $("addTripBtn").addEventListener("click", addTrip);
+  $("addExpBtn").addEventListener("click", addExp);
+  $("workMonth").addEventListener("change", renderWork);
+  $("budgetMonth").addEventListener("change", renderBudget);
+  $("budgetInput").addEventListener("change", function(){
+    var m = $("budgetMonth").value || monthStr(), v = parseFloat(this.value);
+    if(v > 0) state.budgets[m] = v; else delete state.budgets[m];
+    save(); renderBudget();
+  });
+  $("cnyInput").addEventListener("input", function(){ renderFx("cny"); });
+  $("krwInput").addEventListener("input", function(){ renderFx("krw"); });
+  $("fxSwapBtn").addEventListener("click", function(){
+    var c = $("cnyInput").value; $("cnyInput").value = $("krwInput").value; $("krwInput").value = c;
+    renderFx("cny");
+  });
+  [10,50,100,500,1000].forEach(function(v){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = "¥" + v;
+    b.setAttribute("aria-label", v + "위안 환산");
+    b.addEventListener("click", function(){ $("cnyInput").value = v; renderFx("cny"); });
+    $("fxChips").appendChild(b);
+  });
+
+  function renderAll(){ renderWork(); renderFx(); renderTrip(); renderBudget(); }
+
+  /* ---------- 초기화 ---------- */
+  $("workMonth").value = monthStr();
+  $("budgetMonth").value = monthStr();
+  $("shiftDate").value = todayStr();
+  $("tripDate").value = todayStr();
+  $("expDate").value = todayStr();
+  syncSettings();
+  renderAll();
+  setTab("work");
+
+  if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+    navigator.serviceWorker.register("./sw.js?v=1").catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
